@@ -1,6 +1,1 @@
-{
-  "name": "The Eva Dossier",
-  "description": "An archival Ravenloft monograph and interactive lore investigation unraveling the four contradicting continuities of Madam Eva across D&D editions.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
+{"name":"Madam Eva Lore Explorer","description":"An archival Ravenloft monograph and interactive lore investigation unraveling the four contradicting continuities of Madam Eva across D\u0026D editions.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
