@@ -107,6 +107,7 @@ export interface TarokkaCard {
 }
 
 export const HERO_PORTRAIT_PATH = '/src/assets/images/eva_hero_portrait_1796526990678.jpg';
+export const VARDO_EXTERIOR_PATH = '/src/assets/images/eva_vardo_exterior_1796677993444.jpg';
 
 export const FOUR_VEILS: VeilLayer[] = [
   {
