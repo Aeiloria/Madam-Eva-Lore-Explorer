@@ -106,7 +106,16 @@ export interface TarokkaCard {
   readingNote: string;
 }
 
-export const HERO_PORTRAIT_PATH = '/src/assets/images/eva_hero_portrait_1796526990678.jpg';
+export const HERO_PORTRAIT_PATH = '/src/assets/images/eva_portrait_radiant_1796685786007.jpg';
+export const VARDO_EXTERIOR_PATH = '/src/assets/images/eva_vardo_exterior_1796677993444.jpg';
+export const TAROKKA_CARD_BACK_PATH = '/src/assets/images/tarokka_card_back_1796685788555.jpg';
+
+export const TAROKKA_ART_PATHS: Record<VeilId, string> = {
+  zarovan: '/src/assets/images/tarokka_art_zarovan_1796685789995.jpg',
+  dukkar: '/src/assets/images/tarokka_art_dukkar_1796685789545.jpg',
+  fane: '/src/assets/images/tarokka_art_fane_1796685790513.jpg',
+  katarina: '/src/assets/images/tarokka_art_katarina_1796685791187.jpg',
+};
 
 export const FOUR_VEILS: VeilLayer[] = [
   {

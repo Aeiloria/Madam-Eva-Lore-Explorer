@@ -1,17 +1,144 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
-import { ArchivalPlate } from './components/ArchivalPlate';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { ArrowLeft, ChevronRight, ExternalLink, Moon, Sun } from 'lucide-react';
+import { AmbientSoundscapePlayer } from './components/AmbientSoundscapePlayer';
 import { ChronologyOfTheMists } from './components/ChronologyOfTheMists';
 import { ConspiracyBoardSection } from './components/ConspiracyBoardSection';
 import { EditionMatrixSection } from './components/EditionMatrixSection';
 import { FluidTimeSection } from './components/FluidTimeSection';
 import { FourVeilsSection } from './components/FourVeilsSection';
+import { InteractiveTarokkaDraw } from './components/InteractiveTarokkaDraw';
 import { TarokkaVerdictSection } from './components/TarokkaVerdictSection';
-import { FOUR_VEILS, HERO_PORTRAIT_PATH, type VeilId } from './data/evaLore';
+import { VardoFrontPage } from './components/VardoFrontPage';
+import {
+  VardoParlorChamber,
+  type DeepChamberKey,
+} from './components/VardoParlorChamber';
+import type { VeilId } from './data/evaLore';
+
+type DepthNode =
+  | { kind: 'vardo'; key: string; label: string; depthLevel: 0 }
+  | { kind: 'parlor'; key: string; label: string; depthLevel: 1 }
+  | { kind: 'veil'; key: string; label: string; depthLevel: 2; veilId: VeilId }
+  | {
+      kind: 'chamber';
+      key: string;
+      label: string;
+      depthLevel: 3;
+      chamber: Exclude<DeepChamberKey, 'verdict'>;
+    }
+  | { kind: 'verdict'; key: string; label: string; depthLevel: 4 };
+
+const VEIL_LABELS: Record<VeilId, string> = {
+  zarovan: 'Veil I · Zarovan',
+  dukkar: 'Veil II · Dukkar',
+  fane: 'Veil III · Forest Fane',
+  katarina: 'Veil IV · Katarina',
+};
+
+const CHAMBER_LABELS: Record<Exclude<DeepChamberKey, 'verdict'>, string> = {
+  'fluid-time': 'Fluid Time',
+  chronology: 'Chronology of the Mists',
+  bloodline: 'Bloodline Web',
+  matrix: 'Edition Matrix',
+  tarokka: 'Tarokka Draw',
+};
+
+const VARDO_NODE: DepthNode = {
+  kind: 'vardo',
+  key: 'vardo',
+  label: 'Vardo Exterior',
+  depthLevel: 0,
+};
+
+const PARLOR_NODE: DepthNode = {
+  kind: 'parlor',
+  key: 'parlor',
+  label: 'Eva’s Parlor',
+  depthLevel: 1,
+};
+
+function makeVeilNode(veilId: VeilId): DepthNode {
+  return {
+    kind: 'veil',
+    key: `veil-${veilId}`,
+    label: VEIL_LABELS[veilId],
+    depthLevel: 2,
+    veilId,
+  };
+}
+
+function makeChamberNode(chamber: DeepChamberKey): DepthNode {
+  if (chamber === 'verdict') {
+    return {
+      kind: 'verdict',
+      key: 'verdict',
+      label: 'Inner Sanctum',
+      depthLevel: 4,
+    };
+  }
+  return {
+    kind: 'chamber',
+    key: `chamber-${chamber}`,
+    label: CHAMBER_LABELS[chamber],
+    depthLevel: 3,
+    chamber,
+  };
+}
+
+function getInitialStack(): DepthNode[] {
+  if (typeof window === 'undefined') return [VARDO_NODE];
+  const params = new URLSearchParams(window.location.search);
+  const depthParam = params.get('depth') || params.get('view');
+
+  if (depthParam === 'parlor' || depthParam === 'inside') {
+    return [VARDO_NODE, PARLOR_NODE];
+  }
+  if (
+    depthParam === 'zarovan' ||
+    depthParam === 'dukkar' ||
+    depthParam === 'fane' ||
+    depthParam === 'katarina'
+  ) {
+    return [VARDO_NODE, PARLOR_NODE, makeVeilNode(depthParam)];
+  }
+  if (
+    depthParam === 'fluid-time' ||
+    depthParam === 'chronology' ||
+    depthParam === 'bloodline' ||
+    depthParam === 'matrix' ||
+    depthParam === 'tarokka'
+  ) {
+    return [VARDO_NODE, PARLOR_NODE, makeChamberNode(depthParam)];
+  }
+  if (depthParam === 'verdict') {
+    return [VARDO_NODE, PARLOR_NODE, makeChamberNode('verdict')];
+  }
+  return [VARDO_NODE];
+}
+
+function getDepthQueryValue(node: DepthNode): string | null {
+  switch (node.kind) {
+    case 'vardo':
+      return null;
+    case 'parlor':
+      return 'parlor';
+    case 'veil':
+      return node.veilId;
+    case 'chamber':
+      return node.chamber;
+    case 'verdict':
+      return 'verdict';
+  }
+}
 
 export default function App() {
-  const [activeVeil, setActiveVeil] = useState<VeilId>('zarovan');
+  const prefersReducedMotion = useReducedMotion();
+  const [stack, setStack] = useState<DepthNode[]>(getInitialStack);
+  const [direction, setDirection] = useState<'in' | 'out'>('in');
   const [candlelightMode, setCandlelightMode] = useState<boolean>(false);
+
+  const currentNode = stack[stack.length - 1] ?? VARDO_NODE;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -22,234 +149,375 @@ export default function App() {
     }
   }, [candlelightMode]);
 
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.delete('view');
+    const q = getDepthQueryValue(currentNode);
+    if (q) {
+      nextUrl.searchParams.set('depth', q);
+    } else {
+      nextUrl.searchParams.delete('depth');
+    }
+    window.history.replaceState({}, '', nextUrl.toString());
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentNode]);
+
+  const pushDeeper = (nextNode: DepthNode) => {
+    setDirection('in');
+    setStack((prev) => {
+      const last = prev[prev.length - 1];
+      if (last && last.key === nextNode.key) return prev;
+
+      // Ensure parlor sits between vardo and deeper layers so stepping back feels spatial
+      if (prev.length === 1 && nextNode.depthLevel >= 2) {
+        return [VARDO_NODE, PARLOR_NODE, nextNode];
+      }
+
+      // If switching between sibling veils at Depth 2, replace top cleanly while still zooming in
+      if (last && last.kind === 'veil' && nextNode.kind === 'veil') {
+        return [...prev.slice(0, -1), nextNode];
+      }
+
+      // Avoid duplicate cycles in stack
+      const existingIdx = prev.findIndex((n) => n.key === nextNode.key);
+      if (existingIdx !== -1) {
+        setDirection('out');
+        return prev.slice(0, existingIdx + 1);
+      }
+
+      // Keep breadcrumb trail clean at max 5 nodes
+      const trimmed = prev.length >= 5 ? [...prev.slice(0, 2), prev[prev.length - 1]] : prev;
+      return [...trimmed, nextNode];
+    });
   };
 
+  const stepBackOut = () => {
+    if (stack.length <= 1) return;
+    setDirection('out');
+    setStack((prev) => prev.slice(0, -1));
+  };
+
+  const jumpToBreadcrumb = (index: number) => {
+    if (index >= stack.length - 1) return;
+    setDirection('out');
+    setStack((prev) => prev.slice(0, index + 1));
+  };
+
+  const returnToVardo = () => {
+    if (currentNode.kind === 'vardo') return;
+    setDirection('out');
+    setStack([VARDO_NODE]);
+  };
+
+  const returnToParlor = () => {
+    if (currentNode.kind === 'parlor') return;
+    setDirection(currentNode.depthLevel > 1 ? 'out' : 'in');
+    setStack([VARDO_NODE, PARLOR_NODE]);
+  };
+
+  const handleDiveToVeil = (veilId: VeilId) => {
+    pushDeeper(makeVeilNode(veilId));
+  };
+
+  const handleDiveToChamber = (chamber: DeepChamberKey) => {
+    pushDeeper(makeChamberNode(chamber));
+  };
+
+  const handleHeaderPrimaryAction = () => {
+    if (currentNode.kind === 'vardo') {
+      pushDeeper(PARLOR_NODE);
+    } else if (currentNode.kind === 'parlor') {
+      handleDiveToVeil('zarovan');
+    } else if (currentNode.kind === 'veil') {
+      const nextByVeil: Record<VeilId, DeepChamberKey> = {
+        zarovan: 'fluid-time',
+        dukkar: 'bloodline',
+        fane: 'matrix',
+        katarina: 'tarokka',
+      };
+      handleDiveToChamber(nextByVeil[currentNode.veilId]);
+    } else if (currentNode.kind === 'chamber') {
+      handleDiveToChamber('verdict');
+    } else {
+      returnToVardo();
+    }
+  };
+
+  const primaryActionLabel =
+    currentNode.kind === 'vardo'
+      ? 'Step Inside'
+      : currentNode.kind === 'verdict'
+      ? 'Step Outside'
+      : 'Pull Deeper';
+
+  const currentQuery = getDepthQueryValue(currentNode);
+  const currentTabHref = currentQuery ? `?depth=${currentQuery}` : '?';
+
+  const motionInitial = prefersReducedMotion
+    ? { opacity: 0 }
+    : direction === 'in'
+    ? { opacity: 0, scale: 0.94 }
+    : { opacity: 0, scale: 1.05 };
+
+  const motionExit = prefersReducedMotion
+    ? { opacity: 0 }
+    : direction === 'in'
+    ? { opacity: 0, scale: 1.05 }
+    : { opacity: 0, scale: 0.94 };
+
   return (
-    <div className="min-h-screen bg-[#F8F5EE] text-[#1C1917] dark:bg-[#131110] dark:text-[#EBE5DA] transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#F8F5EE] text-[#1C1917] dark:bg-[#131110] dark:text-[#EBE5DA] transition-colors duration-200 overflow-x-clip">
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-[#D6CEBE] bg-[#F8F5EE]/95 backdrop-blur-sm dark:border-[#2A2522] dark:bg-[#131110]/95">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
           {/* Zone 1: Single-element display wordmark */}
-          <a
-            href="#top"
-            className="font-display text-2xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F5EFE6] whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={returnToVardo}
+            className="font-display text-2xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F5EFE6] whitespace-nowrap shrink-0 cursor-pointer"
           >
             The Eva Dossier
-          </a>
+          </button>
 
-          {/* Zone 2: 5 concise single-line text links */}
+          {/* Zone 2: 5 concise single-line depth portals */}
           <nav
-            aria-label="Primary sections"
+            aria-label="Depth chambers"
             className="hidden md:flex items-center gap-6 text-sm text-[#4B453F] dark:text-[#B5ACA0]"
           >
-            <a
-              href="#four-veils"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={returnToVardo}
+              className={`hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentNode.kind === 'vardo'
+                  ? 'font-medium text-[#8C1D24] dark:text-[#E08A7B] underline'
+                  : ''
+              }`}
             >
-              The Four Veils
-            </a>
-            <a
-              href="#chronology-of-the-mists"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+              Vardo
+            </button>
+            <button
+              type="button"
+              onClick={returnToParlor}
+              className={`hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentNode.kind === 'parlor' || currentNode.kind === 'veil'
+                  ? 'font-medium text-[#8C1D24] dark:text-[#E08A7B] underline'
+                  : ''
+              }`}
+            >
+              Parlor
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDiveToChamber('chronology')}
+              className={`hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentNode.kind === 'chamber' && currentNode.chamber === 'chronology'
+                  ? 'font-medium text-[#8C1D24] dark:text-[#E08A7B] underline'
+                  : ''
+              }`}
             >
               Chronology
-            </a>
-            <a
-              href="#bloodline-web"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDiveToChamber('bloodline')}
+              className={`hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentNode.kind === 'chamber' && currentNode.chamber === 'bloodline'
+                  ? 'font-medium text-[#8C1D24] dark:text-[#E08A7B] underline'
+                  : ''
+              }`}
             >
-              Bloodline Web
-            </a>
-            <a
-              href="#edition-matrix"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
+              Bloodline
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDiveToChamber('tarokka')}
+              className={`hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentNode.kind === 'chamber' && currentNode.chamber === 'tarokka'
+                  ? 'font-medium text-[#8C1D24] dark:text-[#E08A7B] underline'
+                  : ''
+              }`}
             >
-              Edition Matrix
-            </a>
-            <a
-              href="#tarokka-draw"
-              className="hover:text-[#1C1917] hover:underline underline-offset-4 dark:hover:text-[#F5EFE6] transition-colors whitespace-nowrap shrink-0"
-            >
-              Tarokka Draw
-            </a>
+              Tarokka
+            </button>
           </nav>
 
-          {/* Zone 3: Single primary action */}
+          {/* Zone 3: Single contextual depth CTA */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={() => scrollToSection('tarokka-draw')}
+              onClick={handleHeaderPrimaryAction}
               className="min-h-[40px] bg-[#8C1D24] px-4 py-2 text-xs font-medium text-[#FBF9F5] transition-colors hover:bg-[#70161C] dark:bg-[#B83B3B] dark:hover:bg-[#9E2E2E] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Draw a Card
+              {primaryActionLabel}
             </button>
           </div>
         </div>
       </header>
 
-      <main id="top">
-        {/* Exhibition Marquee Hero */}
-        <section className="mx-auto max-w-[1200px] px-6 pt-12 pb-10 lg:pt-16 lg:pb-14">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
-            {/* Left Curatorial Editorial Column */}
-            <div className="lg:col-span-7 flex flex-col justify-between">
-              <div>
-                <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-                  Monograph Vol. IV · Ravenloft Continuity Archive · Barovian File 755 BC
-                </p>
+      {/* Spatial Depth Trail & Reading Surface Ribbon */}
+      <div className="border-b border-[#E2DACB] bg-[#F2EEE6]/80 dark:border-[#24201D] dark:bg-[#171413]/90">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            {stack.length > 1 && (
+              <button
+                type="button"
+                onClick={stepBackOut}
+                className="inline-flex min-h-[32px] items-center gap-1.5 border border-[#CFC6B4] dark:border-[#36302C] bg-[#F8F5EE] dark:bg-[#1C1816] px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-[#1C1917] hover:border-[#8C1D24] dark:text-[#EBE5DA] dark:hover:border-[#D98A7A] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Step Back Out
+              </button>
+            )}
 
-                <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#1C1917] dark:text-[#F5EFE6] sm:text-5xl lg:text-[3.6rem]">
-                  The Four Veils of Madam Eva
-                </h1>
-
-                <p className="mt-5 max-w-[58ch] text-lg leading-relaxed text-[#3D3732] dark:text-[#D2C9BC]">
-                  At first glance, she is merely an elderly fortune-teller in a misty Barovian
-                  caravan. Pull a single thread, and you fall through four incompatible—or
-                  terrifyingly layered—identities across thirty years of Ravenloft canon.
-                </p>
-
-                {/* Primary & Secondary Actions */}
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('four-veils')}
-                    className="min-h-[44px] bg-[#1C1917] px-6 py-2.5 text-sm font-medium text-[#F8F5EE] transition-colors hover:bg-[#36312C] dark:bg-[#EBE5DA] dark:text-[#141210] dark:hover:bg-[#D5CEC2] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Explore the Four Veils
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('edition-matrix')}
-                    className="min-h-[44px] border border-[#CFC6B4] dark:border-[#36302C] px-5 py-2.5 text-sm font-medium text-[#1C1917] transition-colors hover:bg-[#EFECE5] dark:text-[#EBE5DA] dark:hover:bg-[#1E1A18] whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Compare Editions
-                  </button>
-                </div>
-              </div>
-
-              {/* Concise 4-Veil Quick Index inside Hero Bottom */}
-              <div className="mt-10 border-t border-[#D6CEBE] dark:border-[#2A2522] pt-6">
-                <p className="font-mono-tabular text-[11px] text-[#6B6258] dark:text-[#9E9589]">
-                  Jump Directly to a Continuity Layer
-                </p>
-                <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                  {FOUR_VEILS.map((veil) => (
-                    <button
-                      key={veil.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveVeil(veil.id);
-                        scrollToSection('four-veils');
-                      }}
-                      className="group text-left py-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#8C1D24]"
-                    >
-                      <span className="font-mono-tabular text-[11px] text-[#8C1D24] dark:text-[#D98A7A]">
-                        {veil.roman}
+            <nav aria-label="Depth breadcrumb trail" className="flex flex-wrap items-center gap-1 font-mono-tabular text-[11px]">
+              {stack.map((node, idx) => {
+                const isLast = idx === stack.length - 1;
+                return (
+                  <span key={`${node.key}-${idx}`} className="inline-flex items-center gap-1">
+                    {idx > 0 && (
+                      <ChevronRight
+                        className="h-3 w-3 text-[#9A9084] dark:text-[#6B6258]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {isLast ? (
+                      <span className="font-medium text-[#8C1D24] dark:text-[#E08A7B]">
+                        {node.label}
                       </span>
-                      <span className="block font-display text-lg font-semibold text-[#1C1917] group-hover:text-[#8C1D24] dark:text-[#F2ECE1] dark:group-hover:text-[#D98A7A] transition-colors">
-                        {veil.indexLabel.replace(/^\d+\.\s/, '')}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Museum Exhibition Portrait */}
-            <div className="lg:col-span-5 flex flex-col justify-between">
-              <ArchivalPlate
-                src={HERO_PORTRAIT_PATH}
-                alt="19th-century gothic oil portrait of Madam Eva seated at a candlelit Tarokka table with a tarnished mirror reflecting a younger silhouette"
-                caption="Fig. 1 — Madam Eva at Tser Pool; note the mirror’s younger reflection behind the candle flame. Unattributed study, c. 755 BC."
-                aspectClass="aspect-[3/4]"
-                fallbackTitle="Madam Eva at Tser Pool"
-              />
-            </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => jumpToBreadcrumb(idx)}
+                        className="text-[#575049] hover:text-[#1C1917] hover:underline underline-offset-4 dark:text-[#A39A8E] dark:hover:text-[#F2ECE1] cursor-pointer"
+                      >
+                        {node.label}
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Full-Width Archival Utility Strip (Pattern A) */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-y border-[#D6CEBE] dark:border-[#2A2522] py-4 text-xs text-[#575049] dark:text-[#A89F93]">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-tabular">
-              <span>Catalog: RVL-755-EVA</span>
-              <span aria-hidden="true">·</span>
-              <span>Sources: 2e Vistani · 3e Gazetteers I–V · 3.5e Expedition · 5e Curse of Strahd</span>
-              <span aria-hidden="true">·</span>
-              <span>Recorded Death: 495 BC (Pending)</span>
-            </div>
+          <div className="flex items-center gap-4 shrink-0">
+            <span className="hidden sm:inline font-mono-tabular text-[11px] text-[#6B6258] dark:text-[#9E9589]">
+              Depth 0{currentNode.depthLevel} / 04
+            </span>
+
+            {currentNode.kind !== 'vardo' && (
+              <a
+                href={currentTabHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#575049] hover:text-[#8C1D24] dark:text-[#A39A8E] dark:hover:text-[#E08A7B] whitespace-nowrap shrink-0"
+              >
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                New Tab
+              </a>
+            )}
 
             <button
               type="button"
               onClick={() => setCandlelightMode((prev) => !prev)}
               aria-pressed={candlelightMode}
-              className="inline-flex min-h-[36px] items-center gap-2 border border-[#CFC6B4] dark:border-[#36302C] bg-[#F2EEE6] dark:bg-[#1B1816] px-3 py-1.5 font-mono-tabular text-xs text-[#1C1917] dark:text-[#EBE5DA] transition-colors hover:border-[#8C1D24] dark:hover:border-[#D98A7A] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex min-h-[32px] items-center gap-1.5 border border-[#CFC6B4] dark:border-[#36302C] bg-[#F8F5EE] dark:bg-[#1C1816] px-2.5 py-1 font-mono-tabular text-[11px] text-[#1C1917] dark:text-[#EBE5DA] transition-colors hover:border-[#8C1D24] dark:hover:border-[#D98A7A] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {candlelightMode ? (
                 <>
-                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sun className="h-3 w-3" aria-hidden="true" />
                   Archival Paper
                 </>
               ) : (
                 <>
-                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                  Candlelight View
+                  <Moon className="h-3 w-3" aria-hidden="true" />
+                  Candlelight
                 </>
               )}
             </button>
           </div>
-        </section>
+        </div>
+      </div>
 
-        {/* Section 01: Layered Four Veils Monograph */}
-        <FourVeilsSection activeVeil={activeVeil} onSelectVeil={setActiveVeil} />
+      {/* Z-Depth Chamber Viewport Stage */}
+      <main className="flex-1 pb-20">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={currentNode.key}
+            initial={motionInitial}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={motionExit}
+            transition={{
+              duration: prefersReducedMotion ? 0.12 : 0.34,
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            style={{ transformOrigin: 'center top' }}
+          >
+            {currentNode.kind === 'vardo' && (
+              <VardoFrontPage
+                onEnterParlor={() => pushDeeper(PARLOR_NODE)}
+                onEnterTarokka={() => handleDiveToChamber('tarokka')}
+              />
+            )}
 
-        {/* Section 02: Zarovan Fluid Time Paradox Explorer */}
-        <FluidTimeSection />
+            {currentNode.kind === 'parlor' && (
+              <VardoParlorChamber
+                onDiveToVeil={handleDiveToVeil}
+                onDiveToChamber={handleDiveToChamber}
+              />
+            )}
 
-        {/* Section 02B: Vertical Chronology of the Mists */}
-        <ChronologyOfTheMists onJumpToVeil={setActiveVeil} />
+            {currentNode.kind === 'veil' && (
+              <FourVeilsSection
+                activeVeil={currentNode.veilId}
+                onSelectVeil={handleDiveToVeil}
+                onDiveToChamber={handleDiveToChamber}
+              />
+            )}
 
-        {/* Section 03: Azalin Rex's Bloodline & Fane Conspiracy Board */}
-        <ConspiracyBoardSection />
+            {currentNode.kind === 'chamber' &&
+              currentNode.chamber === 'fluid-time' && (
+                <FluidTimeSection onDiveToChamber={handleDiveToChamber} />
+              )}
 
-        {/* Section 04: Cross-Edition Contradiction Matrix & Reconciliation Theories */}
-        <EditionMatrixSection onJumpToVeil={setActiveVeil} />
+            {currentNode.kind === 'chamber' &&
+              currentNode.chamber === 'chronology' && (
+                <ChronologyOfTheMists onJumpToVeil={handleDiveToVeil} />
+              )}
 
-        {/* Section 05: Interactive Tarokka Veil Draw & Reader Verdict */}
-        <TarokkaVerdictSection onJumpToVeil={setActiveVeil} />
+            {currentNode.kind === 'chamber' &&
+              currentNode.chamber === 'bloodline' && (
+                <ConspiracyBoardSection onDiveToChamber={handleDiveToChamber} />
+              )}
+
+            {currentNode.kind === 'chamber' &&
+              currentNode.chamber === 'matrix' && (
+                <EditionMatrixSection
+                  onJumpToVeil={handleDiveToVeil}
+                  onDiveToChamber={handleDiveToChamber}
+                />
+              )}
+
+            {currentNode.kind === 'chamber' &&
+              currentNode.chamber === 'tarokka' && (
+                <InteractiveTarokkaDraw
+                  onJumpToVeil={handleDiveToVeil}
+                  onDiveToChamber={handleDiveToChamber}
+                />
+              )}
+
+            {currentNode.kind === 'verdict' && (
+              <TarokkaVerdictSection
+                onReturnParlor={returnToParlor}
+                onReturnVardo={returnToVardo}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      {/* Quiet Archival Footer */}
-      <footer className="border-t border-[#D6CEBE] dark:border-[#2A2522] bg-[#F2EEE6] dark:bg-[#171413] py-10">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-6 text-xs text-[#6B6258] dark:text-[#9E9589] sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-display text-base font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
-              The Eva Dossier
-            </p>
-            <p className="mt-1">
-              An unofficial fan monograph cataloging Ravenloft’s four continuities of Madam Eva.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-tabular">
-            <a href="#four-veils" className="hover:text-[#1C1917] dark:hover:text-[#EBE5DA]">
-              Veils I–IV
-            </a>
-            <a href="#fluid-time" className="hover:text-[#1C1917] dark:hover:text-[#EBE5DA]">
-              Fluid Time
-            </a>
-            <a href="#chronology-of-the-mists" className="hover:text-[#1C1917] dark:hover:text-[#EBE5DA]">
-              Chronology of the Mists
-            </a>
-            <a href="#bloodline-web" className="hover:text-[#1C1917] dark:hover:text-[#EBE5DA]">
-              Conspiracy Web
-            </a>
-            <a href="#edition-matrix" className="hover:text-[#1C1917] dark:hover:text-[#EBE5DA]">
-              Edition Matrix
-            </a>
-          </div>
-        </div>
-      </footer>
+      {/* Persistent Ravenloft Ambient Soundscape Player */}
+      <AmbientSoundscapePlayer isInsideVardo={currentNode.depthLevel >= 1} />
     </div>
   );
 }

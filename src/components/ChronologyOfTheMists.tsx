@@ -313,18 +313,18 @@ export function ChronologyOfTheMists({ onJumpToVeil }: ChronologyOfTheMistsProps
   return (
     <section
       id="chronology-of-the-mists"
-      className="border-t border-[#D6CEBE] dark:border-[#2A2522] py-16 lg:py-24"
+      className="py-8 lg:py-10"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         {/* Section Heading & Controls */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-              Section 02B · Vertical Archival Ledger · Birth Epochs &amp; Death Paradox
+              Depth 03 · Vertical Archival Ledger · Birth Epochs &amp; Death Paradox
             </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
               Chronology of the Mists
-            </h2>
+            </h1>
             <p className="mt-2 text-base leading-relaxed text-[#4B453F] dark:text-[#B8AFA3]">
               A vertical record of Madam Eva’s three conflicting birth epochs alongside the
               impossible 260-year span separating her confirmed 495 BC murder from her living
@@ -770,15 +770,10 @@ export function ChronologyOfTheMists({ onJumpToVeil }: ChronologyOfTheMistsProps
                             </span>
                             <button
                               type="button"
-                              onClick={() => {
-                                onJumpToVeil(record.veilLink);
-                                document
-                                  .getElementById('four-veils')
-                                  ?.scrollIntoView({ behavior: 'smooth' });
-                              }}
+                              onClick={() => onJumpToVeil(record.veilLink)}
                               className="inline-flex items-center gap-1 text-xs font-medium text-[#8C1D24] hover:underline underline-offset-4 dark:text-[#D98A7A] whitespace-nowrap shrink-0 cursor-pointer"
                             >
-                              Inspect Full Veil Monograph
+                              Step Into Veil Monograph
                               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
