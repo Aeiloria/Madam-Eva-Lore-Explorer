@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { FOUR_VEILS, type VeilId } from '../data/evaLore';
 
 interface ArchivalEntry {
@@ -7,7 +8,15 @@ interface ArchivalEntry {
   note: string;
 }
 
-export function TarokkaVerdictSection() {
+interface TarokkaVerdictSectionProps {
+  onReturnParlor?: () => void;
+  onReturnVardo?: () => void;
+}
+
+export function TarokkaVerdictSection({
+  onReturnParlor,
+  onReturnVardo,
+}: TarokkaVerdictSectionProps) {
   const [selectedVerdict, setSelectedVerdict] = useState<VeilId>('zarovan');
   const [ledgerInput, setLedgerInput] = useState<string>('');
   const [entries, setEntries] = useState<ArchivalEntry[]>([
@@ -42,20 +51,17 @@ export function TarokkaVerdictSection() {
     FOUR_VEILS.find((v) => v.id === selectedVerdict) ?? FOUR_VEILS[0];
 
   return (
-    <section
-      id="reader-verdict"
-      className="border-t border-[#D6CEBE] dark:border-[#2A2522] bg-[#F2EEE6]/60 dark:bg-[#171413] py-16 lg:py-20"
-    >
+    <section id="reader-verdict" className="py-8 lg:py-10">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="border border-[#D6CEBE] dark:border-[#2E2926] bg-[#F8F5EE] dark:bg-[#131110] p-6 lg:p-10">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6">
-              <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-                Reader’s Margin Ledger · Continuity Verdict
+              <p className="font-mono-tabular text-xs text-[#8C1D24] dark:text-[#E08A7B]">
+                Depth 04 · The Inner Sanctum · Reader’s Continuity Verdict
               </p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
+              <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
                 Which Rabbit Hole Broke Your Brain First?
-              </h2>
+              </h1>
               <p className="mt-2 text-sm leading-relaxed text-[#4B453F] dark:text-[#B8AFA3]">
                 Select the version of Madam Eva that first unraveled the “wise caravan fortune-teller”
                 trope for you, and log an optional note in your session ledger.
@@ -163,6 +169,30 @@ export function TarokkaVerdictSection() {
                   </ul>
                 </div>
               </div>
+
+              {(onReturnParlor || onReturnVardo) && (
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#D6CEBE] dark:border-[#2E2926] pt-5">
+                  {onReturnParlor && (
+                    <button
+                      type="button"
+                      onClick={onReturnParlor}
+                      className="inline-flex min-h-[40px] items-center gap-2 border border-[#CFC6B4] dark:border-[#36302C] px-4 py-2 text-xs font-medium text-[#1C1917] hover:bg-[#EFECE5] dark:text-[#EBE5DA] dark:hover:bg-[#1E1A18] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      Back to Eva’s Table
+                    </button>
+                  )}
+                  {onReturnVardo && (
+                    <button
+                      type="button"
+                      onClick={onReturnVardo}
+                      className="min-h-[40px] text-xs font-mono-tabular text-[#8C1D24] hover:underline underline-offset-4 dark:text-[#E08A7B] whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      Step Outside Into the Mist
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

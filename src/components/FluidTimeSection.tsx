@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import {
   PERCEIVED_AGE_STATES,
   TIMELINE_EVENTS,
   type TimelineEvent,
 } from '../data/evaLore';
+import type { DeepChamberKey } from './VardoParlorChamber';
 
 type TimeMode = 'linear' | 'fluid';
 
-export function FluidTimeSection() {
+interface FluidTimeSectionProps {
+  onDiveToChamber?: (chamber: DeepChamberKey) => void;
+}
+
+export function FluidTimeSection({ onDiveToChamber }: FluidTimeSectionProps) {
   const [timeMode, setTimeMode] = useState<TimeMode>('fluid');
   const [selectedEventId, setSelectedEventId] = useState<string>('murder-495');
   const [perceivedAge, setPerceivedAge] = useState<number>(28);
@@ -32,19 +38,16 @@ export function FluidTimeSection() {
   }, [perceivedAge]);
 
   return (
-    <section
-      id="fluid-time"
-      className="border-t border-[#D6CEBE] dark:border-[#2A2522] bg-[#F2EEE6]/60 dark:bg-[#171413] py-16 lg:py-24"
-    >
+    <section id="fluid-time" className="py-8 lg:py-10">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-              Section 02 · Interactive Chronology · Zarovan Non-Linear Time
+              Depth 03 · Interactive Chronology · Zarovan Non-Linear Time
             </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
               The Fluid Time Paradox
-            </h2>
+            </h1>
             <p className="mt-2 text-base leading-relaxed text-[#4B453F] dark:text-[#B8AFA3]">
               Toggle between the mortal Barovian calendar and Madam Eva’s subjective Zarovan path to
               watch her confirmed assassination in 495 BC fold forward into her distant future.
@@ -352,6 +355,32 @@ export function FluidTimeSection() {
             </div>
           </div>
         </div>
+
+        {onDiveToChamber && (
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#D6CEBE] dark:border-[#2E2926] pt-6">
+            <span className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
+              Continue Deeper Inside the Vardo
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onDiveToChamber('chronology')}
+                className="inline-flex min-h-[40px] items-center gap-2 border border-[#CFC6B4] dark:border-[#36302C] px-4 py-2 text-xs font-medium text-[#1C1917] hover:bg-[#EFECE5] dark:text-[#EBE5DA] dark:hover:bg-[#1E1A18] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Inspect 495 BC vs. 755 BC Chronology
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onDiveToChamber('bloodline')}
+                className="inline-flex min-h-[40px] items-center gap-2 bg-[#8C1D24] px-4 py-2 text-xs font-medium text-[#FBF9F5] hover:bg-[#70161C] dark:bg-[#B83B3B] dark:hover:bg-[#9E2E2E] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Enter Azalin’s Bloodline Web
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

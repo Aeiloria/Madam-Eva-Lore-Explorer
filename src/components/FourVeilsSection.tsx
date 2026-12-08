@@ -1,18 +1,79 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { FOUR_VEILS, type VeilId } from '../data/evaLore';
 import { ArchivalPlate } from './ArchivalPlate';
+import type { DeepChamberKey } from './VardoParlorChamber';
 
 interface FourVeilsSectionProps {
   activeVeil: VeilId;
   onSelectVeil: (id: VeilId) => void;
+  onDiveToChamber?: (chamber: DeepChamberKey) => void;
 }
 
-export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionProps) {
+const VEIL_DEEPER_PORTALS: Record<
+  VeilId,
+  Array<{ chamber: DeepChamberKey; label: string; detail: string }>
+> = {
+  zarovan: [
+    {
+      chamber: 'fluid-time',
+      label: 'Enter Fluid Time Paradox',
+      detail: 'Fold 495 BC into 755 BC & slide Eva’s perceived age',
+    },
+    {
+      chamber: 'chronology',
+      label: 'Open Chronology of the Mists',
+      detail: 'Search & filter the 495 BC Murder vs. 755 BC Encounter',
+    },
+  ],
+  dukkar: [
+    {
+      chamber: 'bloodline',
+      label: 'Enter Azalin’s Bloodline Web',
+      detail: 'Trace the Gentleman Caller, Malocchio Aderre & Isolde',
+    },
+    {
+      chamber: 'chronology',
+      label: 'Open Chronology of the Mists',
+      detail: 'Inspect Gazetteer I & IV events across editions',
+    },
+  ],
+  fane: [
+    {
+      chamber: 'matrix',
+      label: 'Compare All Four Editions',
+      detail: 'Side-by-side canon contradictions & 3 DM theories',
+    },
+    {
+      chamber: 'bloodline',
+      label: 'Inspect the Three Fanes Web',
+      detail: 'See Eva’s bond with the Drowned Lady & Baba Zelenna',
+    },
+  ],
+  katarina: [
+    {
+      chamber: 'tarokka',
+      label: 'Sit for a Tarokka Draw',
+      detail: 'Draw an animated 3-card spread from Katarina’s deck',
+    },
+    {
+      chamber: 'verdict',
+      label: 'Enter the Inner Sanctum',
+      detail: 'Record which Madam Eva continuity broke your brain first',
+    },
+  ],
+};
+
+export function FourVeilsSection({
+  activeVeil,
+  onSelectVeil,
+  onDiveToChamber,
+}: FourVeilsSectionProps) {
   const [highlightedNote, setHighlightedNote] = useState<number | null>(null);
 
   const currentIndex = FOUR_VEILS.findIndex((v) => v.id === activeVeil);
   const veil = FOUR_VEILS[currentIndex] ?? FOUR_VEILS[0];
+  const deeperPortals = VEIL_DEEPER_PORTALS[veil.id];
 
   const handleStep = (delta: number) => {
     const nextIdx = (currentIndex + delta + FOUR_VEILS.length) % FOUR_VEILS.length;
@@ -21,19 +82,16 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
   };
 
   return (
-    <section
-      id="four-veils"
-      className="border-t border-[#D6CEBE] dark:border-[#2A2522] py-16 lg:py-24"
-    >
+    <section id="four-veils" className="py-8 lg:py-10">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-              Section 01 · Layered Monograph · Four Contradicting Continuities
+              Depth 02 · Layered Monograph · Four Contradicting Continuities
             </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
               Pull the Thread: Four Veils of Madam Eva
-            </h2>
+            </h1>
           </div>
 
           <div
@@ -58,7 +116,14 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
                       : 'text-[#4B453F] hover:text-[#1C1917] dark:text-[#ACA397] dark:hover:text-[#F2ECE1]'
                   }`}
                 >
-                  {item.roman}: {item.id === 'zarovan' ? 'Fluid Time' : item.id === 'dukkar' ? 'Dukkar Plot' : item.id === 'fane' ? 'Forest Fane' : 'Katarina'}
+                  {item.roman}:{' '}
+                  {item.id === 'zarovan'
+                    ? 'Fluid Time'
+                    : item.id === 'dukkar'
+                    ? 'Dukkar Plot'
+                    : item.id === 'fane'
+                    ? 'Forest Fane'
+                    : 'Katarina'}
                 </button>
               );
             })}
@@ -66,7 +131,7 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
         </div>
 
         {/* Reading Depth Progress Hairline */}
-        <div className="mt-8 grid grid-cols-4 gap-2" aria-hidden="true">
+        <div className="mt-6 grid grid-cols-4 gap-2" aria-hidden="true">
           {FOUR_VEILS.map((item, idx) => (
             <div
               key={item.id}
@@ -80,7 +145,7 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
         </div>
 
         {/* Asymmetric Reading Canvas (70% Main Monograph / 30% Margin Notes & Accession) */}
-        <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12">
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
           {/* Main Essay Column */}
           <article className="lg:col-span-8">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B6258] dark:text-[#9E9589]">
@@ -91,9 +156,9 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
               <span>{veil.sourcebooks}</span>
             </div>
 
-            <h3 className="mt-3 font-display text-3xl font-semibold leading-tight text-[#1C1917] dark:text-[#F5EFE6] sm:text-4xl">
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-[#1C1917] dark:text-[#F5EFE6] sm:text-4xl">
               {veil.indexLabel} — {veil.title}
-            </h3>
+            </h2>
             <p className="mt-1.5 text-sm italic text-[#5B544C] dark:text-[#ABA296]">
               {veil.subtitle}
             </p>
@@ -135,8 +200,8 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
               ))}
             </div>
 
-            {/* Centered Editorial Pull Quote (Hairline top & bottom, zero thick left bars) */}
-            <blockquote className="my-10 border-y border-[#D6CEBE] dark:border-[#2E2926] py-7">
+            {/* Centered Editorial Pull Quote */}
+            <blockquote className="my-8 border-y border-[#D6CEBE] dark:border-[#2E2926] py-6">
               <p className="font-display text-2xl italic leading-snug text-[#1C1917] dark:text-[#F2ECE1] sm:text-3xl">
                 “{veil.pullQuote}”
               </p>
@@ -144,6 +209,38 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
                 — {veil.pullQuoteSource}
               </footer>
             </blockquote>
+
+            {/* Contextual Depth 03 Portals (Pull Deeper From This Veil) */}
+            {onDiveToChamber && (
+              <div className="mb-8">
+                <p className="font-mono-tabular text-[11px] text-[#8C1D24] dark:text-[#E08A7B]">
+                  Step Into Depth 03 · Follow This Thread Deeper
+                </p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {deeperPortals.map((portal) => (
+                    <button
+                      key={portal.chamber}
+                      type="button"
+                      onClick={() => onDiveToChamber(portal.chamber)}
+                      className="group flex flex-col justify-between border border-[#D6CEBE] dark:border-[#2E2926] bg-[#F2EEE6]/80 dark:bg-[#171413] p-4 text-left transition-colors hover:border-[#8C1D24] dark:hover:border-[#D98A7A] cursor-pointer"
+                    >
+                      <div>
+                        <span className="font-display text-xl font-semibold text-[#1C1917] group-hover:text-[#8C1D24] dark:text-[#F2ECE1] dark:group-hover:text-[#E08A7B]">
+                          {portal.label}
+                        </span>
+                        <p className="mt-1 text-xs leading-relaxed text-[#575049] dark:text-[#A89F93]">
+                          {portal.detail}
+                        </p>
+                      </div>
+                      <span className="mt-3 inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#8C1D24] dark:text-[#E08A7B]">
+                        Pull Deeper
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Veil Progression Controls */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#D6CEBE] dark:border-[#2E2926] pt-6">
@@ -172,12 +269,11 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
           </article>
 
           {/* Right Margin Column (30%): Accession Metadata + Scholar's Margin Notes */}
-          <aside className="lg:col-span-4 space-y-10">
-            {/* Accession Metadata Definition List */}
+          <aside className="lg:col-span-4 space-y-8">
             <div className="border border-[#D6CEBE] dark:border-[#2E2926] bg-[#F2EEE6] dark:bg-[#191614] p-6">
-              <h4 className="font-display text-lg font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
+              <h3 className="font-display text-lg font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
                 Archival Accession Record
-              </h4>
+              </h3>
               <dl className="mt-4 divide-y divide-[#DDD5C7] dark:divide-[#2A2522] text-sm">
                 {veil.accessionMeta.map((row) => (
                   <div key={row.label} className="py-3 first:pt-0 last:pb-0">
@@ -192,12 +288,11 @@ export function FourVeilsSection({ activeVeil, onSelectVeil }: FourVeilsSectionP
               </dl>
             </div>
 
-            {/* Interactive Scholar's Margin Notes */}
             <div>
               <div className="flex items-baseline justify-between border-b border-[#D6CEBE] dark:border-[#2E2926] pb-2">
-                <h4 className="font-display text-lg font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
+                <h3 className="font-display text-lg font-semibold text-[#1C1917] dark:text-[#F2ECE1]">
                   Margin Annotations
-                </h4>
+                </h3>
                 <span className="font-mono-tabular text-[11px] text-[#6B6258] dark:text-[#9E9589]">
                   Click [1]–[3] in text
                 </span>

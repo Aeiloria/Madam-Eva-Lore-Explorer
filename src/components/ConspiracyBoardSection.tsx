@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import {
   CONSPIRACY_EDGES,
   CONSPIRACY_NODES,
   type ConspiracyCluster,
 } from '../data/evaLore';
+import type { DeepChamberKey } from './VardoParlorChamber';
 
 const CLUSTER_TABS: Array<{ id: ConspiracyCluster; label: string }> = [
   { id: 'all', label: 'All Threads' },
@@ -12,7 +14,13 @@ const CLUSTER_TABS: Array<{ id: ConspiracyCluster; label: string }> = [
   { id: 'zarovich', label: 'Von Zarovich Blood' },
 ];
 
-export function ConspiracyBoardSection() {
+interface ConspiracyBoardSectionProps {
+  onDiveToChamber?: (chamber: DeepChamberKey) => void;
+}
+
+export function ConspiracyBoardSection({
+  onDiveToChamber,
+}: ConspiracyBoardSectionProps) {
   const [cluster, setCluster] = useState<ConspiracyCluster>('all');
   const [selectedId, setSelectedId] = useState<string>('caller');
 
@@ -52,19 +60,16 @@ export function ConspiracyBoardSection() {
     CONSPIRACY_NODES.find((n) => n.id === id);
 
   return (
-    <section
-      id="bloodline-web"
-      className="border-t border-[#D6CEBE] dark:border-[#2A2522] py-16 lg:py-24"
-    >
+    <section id="bloodline-web" className="py-8 lg:py-10">
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <p className="font-mono-tabular text-xs text-[#6B6258] dark:text-[#9E9589]">
-              Section 03 · Azalin Rex’s Field Chart · Bloodlines, Covens & Conspiracies
+              Depth 03 · Azalin Rex’s Field Chart · Bloodlines, Covens & Conspiracies
             </p>
-            <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#1C1917] dark:text-[#F2ECE1] sm:text-4xl">
               The Web Around Tser Pool
-            </h2>
+            </h1>
             <p className="mt-2 text-base leading-relaxed text-[#4B453F] dark:text-[#B8AFA3]">
               Inspect how an incubus, a lich-king’s spy, a half-fiend Darklord, two primordial
               hags, and King Barov’s royal house all converge on one fortune-teller.
@@ -350,9 +355,21 @@ export function ConspiracyBoardSection() {
               </div>
             </div>
 
-            <p className="mt-6 border-t border-[#E2DACB] dark:border-[#272320] pt-3 font-mono-tabular text-[11px] text-[#6B6258] dark:text-[#9E9589]">
-              Source: {selectedNode.canonicalCitation}
-            </p>
+            <div className="mt-6 border-t border-[#E2DACB] dark:border-[#272320] pt-3 space-y-3">
+              <p className="font-mono-tabular text-[11px] text-[#6B6258] dark:text-[#9E9589]">
+                Source: {selectedNode.canonicalCitation}
+              </p>
+              {onDiveToChamber && (
+                <button
+                  type="button"
+                  onClick={() => onDiveToChamber('matrix')}
+                  className="inline-flex w-full min-h-[40px] items-center justify-center gap-2 bg-[#8C1D24] px-4 py-2 text-xs font-medium text-[#FBF9F5] transition-colors hover:bg-[#70161C] dark:bg-[#B83B3B] dark:hover:bg-[#9E2E2E] cursor-pointer"
+                >
+                  Compare Editions in Matrix
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </aside>
         </div>
       </div>
